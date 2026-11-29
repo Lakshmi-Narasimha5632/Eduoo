@@ -105,7 +105,7 @@ def register_view(request):
             otp_code = otp_info["otp_code"]
 
             msg = f"Verification code sent to {user.email}. Please enter the OTP to activate your account."
-            expose_fallback = getattr(settings, "EXPOSE_OTP_FALLBACK", True)
+            expose_fallback = getattr(settings, "EXPOSE_OTP_FALLBACK", False)
             resp_payload = {
                 "success": True,
                 "requires_verification": True,
@@ -114,9 +114,6 @@ def register_view(request):
             }
             if expose_fallback:
                 resp_payload["otp_hint"] = otp_code
-                resp_payload["message"] = (
-                    f"Verification code sent to {user.email}. Direct code: {otp_code}"
-                )
             return Response(resp_payload, status=status.HTTP_201_CREATED)
 
         serializer = RegisterSerializer(data=request.data)
@@ -165,7 +162,7 @@ def register_view(request):
         otp_code = otp_info["otp_code"]
 
         msg = f"Verification code sent to {user.email}. Please enter the 6-digit OTP to activate your account."
-        expose_fallback = getattr(settings, "EXPOSE_OTP_FALLBACK", True)
+        expose_fallback = getattr(settings, "EXPOSE_OTP_FALLBACK", False)
         resp_payload = {
             "success": True,
             "requires_verification": True,
@@ -175,9 +172,6 @@ def register_view(request):
         }
         if expose_fallback:
             resp_payload["otp_hint"] = otp_code
-            resp_payload["message"] = (
-                f"Verification code sent to {user.email}. Direct code: {otp_code}"
-            )
 
         return Response(resp_payload, status=status.HTTP_201_CREATED)
     except Exception as exc:
@@ -242,7 +236,7 @@ def register_view(request):
     otp_code = otp_info["otp_code"]
 
     msg = f"Verification code sent to {user.email}. Please enter the 6-digit OTP to activate your account."
-    expose_fallback = getattr(settings, "EXPOSE_OTP_FALLBACK", True)
+    expose_fallback = getattr(settings, "EXPOSE_OTP_FALLBACK", False)
     resp_payload = {
         "success": True,
         "requires_verification": True,
@@ -250,11 +244,8 @@ def register_view(request):
         "message": msg,
         "user": UserSerializer(user).data,
     }
-    if expose_fallback and (not otp_info.get("email_sent") or not getattr(settings, "EMAIL_HOST_USER", None) or settings.DEBUG):
+    if expose_fallback:
         resp_payload["otp_hint"] = otp_code
-        resp_payload["message"] = (
-            f"Account created. If email delivery is delayed or blocked by your provider, your OTP is: {otp_code}"
-        )
 
     return Response(resp_payload, status=status.HTTP_201_CREATED)
 
@@ -407,16 +398,13 @@ def resend_otp_view(request):
     otp_info = _generate_and_send_otp(user)
     otp_code = otp_info["otp_code"]
     msg = f"A fresh 6-digit verification code has been sent to {user.email}."
-    expose_fallback = getattr(settings, "EXPOSE_OTP_FALLBACK", True)
+    expose_fallback = getattr(settings, "EXPOSE_OTP_FALLBACK", False)
     resp_payload = {
         "success": True,
         "message": msg,
     }
     if expose_fallback:
         resp_payload["otp_hint"] = otp_code
-        resp_payload["message"] = (
-            f"Fresh code generated for {user.email}. Direct code: {otp_code}"
-        )
     return Response(resp_payload, status=status.HTTP_200_OK)
 
 
