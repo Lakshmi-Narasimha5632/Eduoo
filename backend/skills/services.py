@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from typing import Any, Dict, List
-from django.db.models import Sum
+from django.db.models import Avg, Sum
 
 from platforms.models import ConnectedPlatform
 from tasks.models import DailyTask, DailyTaskPlan
@@ -50,17 +50,8 @@ class SkillService:
 
         # 3. Inferred from GitHub
         gh_record = ConnectedPlatform.objects.filter(user=user, platform="github", connected=True).first()
-        if gh_record:
+        if gh_record and gh_record.username:
             user_skills.setdefault("Git", 2)
-
-        # 4. Inferred from User target role defaults
-        role = user.target_role or "Software Developer"
-        if role in ["Full Stack Developer", "Frontend Developer"]:
-            user_skills.setdefault("HTML/CSS", 2)
-            user_skills.setdefault("JavaScript", 2)
-        elif role in ["Backend Developer", "Python Developer"]:
-            user_skills.setdefault("Python", 2)
-            user_skills.setdefault("REST APIs", 2)
 
         return user_skills
 
@@ -134,12 +125,15 @@ class SkillService:
         """Explainable 6-factor Career Readiness Engine per Section 51."""
         gap_data = SkillService.analyze_skill_gaps(user)
 
-        # 1. Technical Skills Score (based on mandatory skill coverage)
+        # 1. Technical Skills Score (based on verified skill coverage)
         strong_count = len(gap_data["strong_skills"])
         weak_count = len(gap_data["weak_skills"])
         total_req = max(1, strong_count + weak_count + len(gap_data["missing_skills"]))
-        technical_score = int(((strong_count * 100 + weak_count * 50) / (total_req * 100)) * 100)
-        technical_score = min(100, max(40, technical_score))
+        if strong_count == 0 and weak_count == 0:
+            technical_score = 0
+        else:
+            technical_score = int(((strong_count * 100 + weak_count * 50) / (total_req * 100)) * 100)
+            technical_score = min(100, max(0, technical_score))
 
         # Get live platform analytics
         try:
@@ -160,17 +154,19 @@ class SkillService:
                 projects_score = 80
             elif total_repos >= 3:
                 projects_score = 70
-            else:
+            elif total_repos > 0:
                 projects_score = 60
+            else:
+                projects_score = 30
         else:
-            projects_score = 45
+            projects_score = 0
 
         # 3. Problem Solving Score (LeetCode, HackerRank, CodeChef)
         lc_record = ConnectedPlatform.objects.filter(user=user, platform="leetcode", connected=True).first()
         cf_record = ConnectedPlatform.objects.filter(user=user, platform="codechef", connected=True).first()
         hr_record = ConnectedPlatform.objects.filter(user=user, platform="hackerrank", connected=True).first()
         ps_count = sum([bool(lc_record and lc_record.connected), bool(cf_record and cf_record.connected), bool(hr_record and hr_record.connected)])
-        
+
         if total_solved >= 300:
             problem_solving_score = 92
         elif total_solved >= 150:
@@ -179,19 +175,50 @@ class SkillService:
             problem_solving_score = 78
         elif total_solved > 0:
             problem_solving_score = 68
+        elif ps_count > 0:
+            problem_solving_score = 25 * ps_count
         else:
-            problem_solving_score = 50 + (ps_count * 10)
+            problem_solving_score = 0
 
-        # 4. Communication Score (Resume, Duolingo, general answers)
+        # 4. Communication Score (Resume upload, verbal mock interviews, language practice)
+        comm_score = 0
+        try:
+            from resume.models import ResumeDocument
+            if ResumeDocument.objects.filter(user=user).exists():
+                comm_score += 40
+        except Exception:
+            pass
+
+        try:
+            from interviews.models import MockInterviewSession
+            if MockInterviewSession.objects.filter(user=user, status="completed").exists():
+                comm_score += 40
+        except Exception:
+            pass
+
         duo_record = ConnectedPlatform.objects.filter(user=user, platform="duolingo", connected=True).first()
-        communication_score = 65 + (10 if duo_record and duo_record.connected else 0)
+        if duo_record and duo_record.connected:
+            comm_score += 20
+        communication_score = min(100, comm_score)
 
-        # 5. Interview Readiness Score
-        interview_readiness_score = 65
+        # 5. Interview Readiness Score (based on completed mock interview performance)
+        try:
+            from interviews.models import MockInterviewSession
+            completed_interviews = MockInterviewSession.objects.filter(user=user, status="completed")
+            if completed_interviews.exists():
+                avg_score = completed_interviews.aggregate(Avg("overall_score"))["overall_score__avg"]
+                interview_readiness_score = int(avg_score or 0)
+            else:
+                interview_readiness_score = 0
+        except Exception:
+            interview_readiness_score = 0
 
-        # 6. Consistency Score (based on daily tasks completion)
+        # 6. Consistency Score (based on daily study tasks completed)
         completed_tasks = DailyTask.objects.filter(plan__user=user, status="completed").count()
-        consistency_score = min(95, max(45, 45 + (completed_tasks * 5)))
+        if completed_tasks > 0:
+            consistency_score = min(100, 20 + (completed_tasks * 5))
+        else:
+            consistency_score = 0
 
         # Weighted Overall Career Readiness
         overall_readiness = int(
@@ -203,18 +230,55 @@ class SkillService:
             consistency_score * 0.10
         )
 
+        tier = "Ready for Hire" if overall_readiness >= 85 else (
+            "Competitive Track" if overall_readiness >= 70 else (
+                "Foundation Building" if overall_readiness > 0 else "Getting Started"
+            )
+        )
+
         factors = [
-            {"factor": "Technical Skills", "score": technical_score, "weight": "25%", "detail": f"{strong_count} strong skills for {gap_data['target_role']}."},
-            {"factor": "Projects & Portfolio", "score": projects_score, "weight": "20%", "detail": f"GitHub linked with {total_repos} repositories." if gh_record and total_repos else ("GitHub account linked." if gh_record else "No active GitHub linked yet.")},
-            {"factor": "Problem Solving", "score": problem_solving_score, "weight": "20%", "detail": f"{total_solved} problems solved across platforms." if total_solved > 0 else (f"{ps_count} coding platforms connected." if ps_count > 0 else "Connect LeetCode or CodeChef to boost score.")},
-            {"factor": "Communication", "score": communication_score, "weight": "10%", "detail": "Foreign language practice and structured self-presentation."},
-            {"factor": "Interview Readiness", "score": interview_readiness_score, "weight": "15%", "detail": "Initial technical and behavioral interview benchmark."},
-            {"factor": "Study Consistency", "score": consistency_score, "weight": "10%", "detail": f"{completed_tasks} completed tasks on Eduoo."},
+            {
+                "factor": "Technical Skills",
+                "score": technical_score,
+                "weight": "25%",
+                "detail": f"{strong_count} strong skills verified for {gap_data['target_role']}." if (strong_count > 0 or weak_count > 0) else f"No skills verified yet for {gap_data['target_role']}. Add your skills to start scoring.",
+            },
+            {
+                "factor": "Projects & Portfolio",
+                "score": projects_score,
+                "weight": "20%",
+                "detail": f"GitHub linked with {total_repos} repositories." if gh_record and total_repos else ("GitHub account linked." if gh_record else "No active GitHub linked yet. Connect GitHub to earn project points."),
+            },
+            {
+                "factor": "Problem Solving",
+                "score": problem_solving_score,
+                "weight": "20%",
+                "detail": f"{total_solved} problems solved across platforms." if total_solved > 0 else (f"{ps_count} coding platforms connected." if ps_count > 0 else "Connect LeetCode, CodeChef, or HackerRank to earn points."),
+            },
+            {
+                "factor": "Communication",
+                "score": communication_score,
+                "weight": "10%",
+                "detail": "Resume and structured interview communications." if communication_score > 0 else "Upload your resume or complete an interview to earn communication points.",
+            },
+            {
+                "factor": "Interview Readiness",
+                "score": interview_readiness_score,
+                "weight": "15%",
+                "detail": f"Benchmark based on completed mock interviews (Avg: {interview_readiness_score}%)." if interview_readiness_score > 0 else "No mock interviews completed yet. Complete an AI interview to unlock your score.",
+            },
+            {
+                "factor": "Study Consistency",
+                "score": consistency_score,
+                "weight": "10%",
+                "detail": f"{completed_tasks} completed study tasks on Eduoo." if completed_tasks > 0 else "0 tasks completed yet. Complete today's daily task to build your streak!",
+            },
         ]
 
         return {
             "target_role": gap_data["target_role"],
             "overall_readiness": overall_readiness,
+            "tier": tier,
             "scores": {
                 "technical_skills": technical_score,
                 "projects": projects_score,

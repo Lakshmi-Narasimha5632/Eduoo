@@ -55,7 +55,9 @@ class TestSkillsAPI:
         payload = response.json()
         assert payload["success"] is True
         assert "overall_readiness" in payload
-        assert payload["overall_readiness"] > 0
+        # Brand new user starts at 0 readiness
+        assert payload["overall_readiness"] == 0
+        assert payload["tier"] == "Getting Started"
         assert "scores" in payload
         assert "factors" in payload
         assert len(payload["factors"]) == 6

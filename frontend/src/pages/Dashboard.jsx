@@ -137,20 +137,24 @@ export const Dashboard = () => {
                   stroke="currentColor"
                   strokeWidth="6"
                   strokeDasharray={175.9}
-                  strokeDashoffset={175.9 - (175.9 * (careerReadiness?.overall_readiness || 68)) / 100}
+                  strokeDashoffset={175.9 - (175.9 * (careerReadiness?.overall_readiness ?? 0)) / 100}
                   className="text-brand-500"
                   strokeLinecap="round"
                   fill="transparent"
                 />
               </svg>
               <span className="absolute text-sm font-black text-white">
-                {careerReadiness?.overall_readiness || 68}%
+                {careerReadiness?.overall_readiness ?? 0}%
               </span>
             </div>
             <div>
               <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Career Readiness</div>
               <div className="text-sm font-bold text-white mt-0.5">
-                {careerReadiness?.overall_readiness >= 75 ? 'Interview Ready' : 'In Preparation'}
+                {(careerReadiness?.overall_readiness ?? 0) >= 75
+                  ? 'Interview Ready'
+                  : (careerReadiness?.overall_readiness ?? 0) > 0
+                  ? 'In Preparation'
+                  : 'Getting Started'}
               </div>
             </div>
           </div>

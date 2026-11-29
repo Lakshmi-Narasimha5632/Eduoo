@@ -199,11 +199,11 @@ export const Analytics = () => {
             </div>
           </div>
           <div className="text-3xl font-black text-white mt-2">
-            {readinessData?.overall_readiness ?? readinessData?.overall_readiness_score ?? 50}
+            {readinessData?.overall_readiness ?? readinessData?.overall_readiness_score ?? 0}
             <span className="text-sm font-semibold text-slate-400"> / 100</span>
           </div>
           <p className="text-xs text-brand-300 mt-1">
-            {readinessData?.tier || 'Competitive Track'}
+            {readinessData?.tier || ((readinessData?.overall_readiness ?? 0) === 0 ? 'Getting Started' : 'Competitive Track')}
           </p>
         </div>
 
