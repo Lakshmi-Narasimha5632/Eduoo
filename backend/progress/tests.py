@@ -182,7 +182,6 @@ class TestProgressAPI:
             code="print(1)",
             language="python",
             status="Accepted",
-            is_accepted=True,
         )
 
         res = client.get("/api/progress/")
