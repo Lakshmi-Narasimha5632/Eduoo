@@ -29,6 +29,8 @@ def _dashboard_payload_for_user(user):
     except Exception:
         pass
 
+    today_active = timezone.localdate() in active_days
+
     overview = {
         "user": user.email,
         "target_role": user.target_role or "Not set",
@@ -38,12 +40,14 @@ def _dashboard_payload_for_user(user):
         "active_insights": recent_insights.count(),
         "current_streak": current_streak,
         "longest_streak": longest_streak,
+        "today_active": today_active,
     }
 
     return {
         "overview": overview,
         "current_streak": current_streak,
         "longest_streak": longest_streak,
+        "today_active": today_active,
         "latest_interview_score": latest_interview.overall_score if latest_interview else None,
         "daily_plan": {
             "date": getattr(today_plan, "date", None).isoformat() if today_plan and today_plan.date else None,

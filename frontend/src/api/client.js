@@ -65,6 +65,15 @@ class ApiClient {
       ...(options.headers || {}),
     };
 
+    if (typeof Intl !== 'undefined' && Intl.DateTimeFormat) {
+      try {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (tz) {
+          headers['X-Timezone'] = tz;
+        }
+      } catch {}
+    }
+
     if (options.body instanceof FormData) {
       delete headers['Content-Type'];
       delete headers['content-type'];

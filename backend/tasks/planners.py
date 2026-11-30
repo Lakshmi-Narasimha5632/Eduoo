@@ -504,7 +504,7 @@ LANGUAGE_CURRICULUM = [
 class AdaptiveDailyTaskPlanner:
     @staticmethod
     def get_or_create_plan(user, target_date: date | None = None) -> DailyTaskPlan:
-        plan_date = target_date or timezone.now().date()
+        plan_date = target_date or timezone.localdate()
         plan, _ = DailyTaskPlan.objects.get_or_create(user=user, date=plan_date)
         return plan
 

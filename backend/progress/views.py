@@ -42,6 +42,54 @@ def _active_days(user):
         for dt in MockInterview.objects.filter(user=user, status="completed", completed_at__isnull=False).values_list("completed_at", flat=True):
             if dt:
                 days.add(timezone.localtime(dt).date())
+        for dt in MockInterview.objects.filter(user=user, overall_score__isnull=False, completed_at__isnull=False).values_list("completed_at", flat=True):
+            if dt:
+                days.add(timezone.localtime(dt).date())
+    except Exception:
+        pass
+
+    # 6. Coding Submissions (Skill Assessment / LeetCode-style challenges)
+    try:
+        from interviews.models import CodingSubmission
+        for dt in CodingSubmission.objects.filter(user=user).values_list("created_at", flat=True):
+            if dt:
+                days.add(timezone.localtime(dt).date())
+    except Exception:
+        pass
+
+    # 7. Technical Quizzes
+    try:
+        from interviews.models import QuizAttempt
+        for dt in QuizAttempt.objects.filter(user=user).values_list("completed_at", flat=True):
+            if dt:
+                days.add(timezone.localtime(dt).date())
+    except Exception:
+        pass
+
+    # 8. Communication Practice Sessions
+    try:
+        from interviews.models import CommunicationSession
+        for dt in CommunicationSession.objects.filter(user=user).values_list("started_at", flat=True):
+            if dt:
+                days.add(timezone.localtime(dt).date())
+    except Exception:
+        pass
+
+    # 9. Mock Interviews Session (mock_interviews app)
+    try:
+        from mock_interviews.models import MockInterviewSession
+        for dt in MockInterviewSession.objects.filter(user=user).values_list("created_at", flat=True):
+            if dt:
+                days.add(timezone.localtime(dt).date())
+    except Exception:
+        pass
+
+    # 10. Connected Platform Solved Problems (LeetCode, GitHub, etc.)
+    try:
+        from platforms.models import LeetCodeUserSolvedProblem
+        for dt in LeetCodeUserSolvedProblem.objects.filter(user=user, solved_at__isnull=False).values_list("solved_at", flat=True):
+            if dt:
+                days.add(timezone.localtime(dt).date())
     except Exception:
         pass
 

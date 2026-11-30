@@ -179,6 +179,7 @@ export const Tasks = () => {
       } else {
         fetchTasks();
       }
+      window.dispatchEvent(new CustomEvent('study-progress-updated'));
     } catch (err) {
       const msg = err.message || 'Failed to update task.';
       setErrorMsg(msg);
@@ -201,6 +202,7 @@ export const Tasks = () => {
       }
       toast.info('Task removed from schedule.', 'Task Deleted');
       setSuccessMsg('Task removed from schedule.');
+      window.dispatchEvent(new CustomEvent('study-progress-updated'));
     } catch (err) {
       const msg = err.message || 'Failed to delete task.';
       setErrorMsg(msg);
@@ -255,6 +257,7 @@ export const Tasks = () => {
       setNewTaskDesc('');
       setNewTaskUrl('');
       await fetchTasks();
+      window.dispatchEvent(new CustomEvent('study-progress-updated'));
     } catch (err) {
       const msg = err.message || 'Failed to create task.';
       setErrorMsg(msg);

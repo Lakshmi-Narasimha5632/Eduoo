@@ -182,8 +182,10 @@ export const Dashboard = () => {
           value={`${dashboardData?.overview?.current_streak ?? dashboardData?.current_streak ?? 0} ${(dashboardData?.overview?.current_streak ?? dashboardData?.current_streak ?? 0) === 1 ? 'Day' : 'Days'}`}
           subtitle={
             (dashboardData?.overview?.current_streak || dashboardData?.current_streak)
-              ? "Unbroken study habit"
-              : "Complete a task to build streak"
+              ? ((dashboardData?.overview?.today_active ?? dashboardData?.today_active)
+                  ? "Streak active today! 🔥 Next milestone tomorrow"
+                  : "Streak active from yesterday · Complete today's task to keep it going")
+              : "Complete any task today to start your streak"
           }
           icon={Flame}
           color="amber"

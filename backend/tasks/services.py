@@ -141,7 +141,7 @@ class DailyTaskReportService:
         sync: bool = False,
     ) -> Dict[str, Any]:
         """Inspects user's task plan for the date and sends completion or incomplete report accordingly."""
-        check_date = target_date or timezone.now().date()
+        check_date = target_date or timezone.localdate()
         plan = DailyTaskPlanner.get_or_create_plan(user, check_date)
 
         if not plan.tasks.exists():

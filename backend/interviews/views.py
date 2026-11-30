@@ -699,7 +699,7 @@ def _calculate_coding_streak(user) -> int:
     if not dates:
         return 0
 
-    today = timezone.now().date()
+    today = timezone.localdate()
     yesterday = today - datetime.timedelta(days=1)
 
     # Check if user submitted today or yesterday to maintain active streak

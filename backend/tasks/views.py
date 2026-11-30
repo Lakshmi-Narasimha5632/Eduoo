@@ -14,12 +14,12 @@ from .services import DailyTaskPlanner, DailyTaskReportService
 @permission_classes([IsAuthenticated])
 def task_list_or_create(request):
     if request.method == "GET":
-        plan = DailyTaskPlanner.get_or_create_plan(request.user, timezone.now().date())
+        plan = DailyTaskPlanner.get_or_create_plan(request.user, timezone.localdate())
         tasks = plan.tasks.all()
         return Response({"success": True, "tasks": DailyTaskSerializer(tasks, many=True).data})
 
     # POST: create custom task
-    plan = DailyTaskPlanner.get_or_create_plan(request.user, timezone.now().date())
+    plan = DailyTaskPlanner.get_or_create_plan(request.user, timezone.localdate())
     title = request.data.get("title", "").strip()
     if not title:
         return Response({"success": False, "error": {"code": "VALIDATION_ERROR", "message": "Title is required."}}, status=status.HTTP_400_BAD_REQUEST)
@@ -45,7 +45,7 @@ def task_list_or_create(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def today_tasks(request):
-    plan = DailyTaskPlanner.generate_for_user(request.user, timezone.now().date())
+    plan = DailyTaskPlanner.generate_for_user(request.user, timezone.localdate())
     serializer = DailyTaskPlanSerializer(plan)
     return Response({"success": True, "plan": serializer.data})
 
@@ -53,11 +53,11 @@ def today_tasks(request):
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def generate_tasks_view(request):
-    plan = DailyTaskPlanner.get_or_create_plan(request.user, timezone.now().date())
+    plan = DailyTaskPlanner.get_or_create_plan(request.user, timezone.localdate())
     # Clear existing tasks to regenerate fresh adaptive plan
     plan.tasks.all().delete()
     variation = int(request.data.get("variation") or int(timezone.now().timestamp() % 100))
-    plan = DailyTaskPlanner.generate_for_user(request.user, timezone.now().date(), variation=variation)
+    plan = DailyTaskPlanner.generate_for_user(request.user, timezone.localdate(), variation=variation)
     serializer = DailyTaskPlanSerializer(plan)
     return Response({"success": True, "plan": serializer.data})
 
@@ -175,7 +175,7 @@ def send_daily_task_report_view(request):
     """Dispatches either completion report or incomplete tasks alert email to the user's verified email."""
     force = bool(request.data.get("force", True))
     report_type = request.data.get("type")
-    plan = DailyTaskPlanner.get_or_create_plan(request.user, timezone.now().date())
+    plan = DailyTaskPlanner.get_or_create_plan(request.user, timezone.localdate())
     if report_type == "incomplete":
         res = DailyTaskReportService.send_incomplete_alert(plan, force=force)
     elif report_type == "completion":

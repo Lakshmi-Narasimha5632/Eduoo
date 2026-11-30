@@ -301,6 +301,7 @@ export const InterviewRoom = () => {
         toast.success(`Question ${currentQuestion?.order || 1} evaluated! Score: ${res.evaluation.score}/100`, 'Evaluation Updated');
       }
 
+      window.dispatchEvent(new CustomEvent('study-progress-updated'));
       if (res.is_complete || res.is_finished) {
         toast.success('Interview complete! Directing to comprehensive scorecard...', 'Round Completed');
         navigate(`/interviews/${id}/result`);
@@ -359,6 +360,7 @@ export const InterviewRoom = () => {
     speechSpeaker.stop();
     speechRecorder.stop();
     try {
+      window.dispatchEvent(new CustomEvent('study-progress-updated'));
       await api.post(`/interviews/${id}/finish/`);
       toast.success('Scorecard synthesized successfully!', 'Interview Finished');
       navigate(`/interviews/${id}/result`);

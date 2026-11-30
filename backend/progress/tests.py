@@ -157,3 +157,55 @@ class TestProgressAPI:
         data = res.json()
         assert data["current_streak"] == 2
         assert data["longest_streak"] == 3
+
+    def test_coding_submission_counts_towards_streak(self, django_user_model):
+        from interviews.models import CodingProblem, CodingSubmission
+
+        user = django_user_model.objects.create_user(
+            email="streak_coding@example.com",
+            username="streak_coding",
+            password="StrongPass123!",
+        )
+        client = APIClient()
+        client.force_authenticate(user=user)
+
+        problem = CodingProblem.objects.create(
+            title="Two Sum Test",
+            slug="two-sum-test",
+            difficulty="easy",
+            category="arrays",
+            description="Sum test",
+        )
+        CodingSubmission.objects.create(
+            user=user,
+            problem=problem,
+            code="print(1)",
+            language="python",
+            status="Accepted",
+            is_accepted=True,
+        )
+
+        res = client.get("/api/progress/")
+        assert res.status_code == 200
+        data = res.json()
+        assert data["today_active"] is True
+        assert data["current_streak"] == 1
+
+        dash_res = client.get("/api/dashboard/")
+        assert dash_res.status_code == 200
+        dash_data = dash_res.json()
+        assert dash_data["overview"]["current_streak"] == 1
+        assert dash_data["overview"]["today_active"] is True
+
+    def test_timezone_header_support(self, django_user_model):
+        user = django_user_model.objects.create_user(
+            email="streak_tz@example.com",
+            username="streak_tz",
+            password="StrongPass123!",
+        )
+        client = APIClient()
+        client.force_authenticate(user=user)
+
+        res = client.get("/api/progress/", HTTP_X_TIMEZONE="Asia/Kolkata")
+        assert res.status_code == 200
+        assert "current_streak" in res.json()

@@ -259,6 +259,7 @@ export const SkillAssessmentSection = () => {
       setSubmitResult(res);
       fetchAnalytics();
       fetchProblems();
+      window.dispatchEvent(new CustomEvent('study-progress-updated'));
       if (res.is_accepted) {
         setIsTimerRunning(false);
         toast.success(`Accepted! All hidden test cases passed (+${res.points_awarded || 10} pts).`, 'Solution Accepted');
@@ -313,6 +314,7 @@ export const SkillAssessmentSection = () => {
       setQuizReview(res);
       fetchQuizzes();
       fetchAnalytics();
+      window.dispatchEvent(new CustomEvent('study-progress-updated'));
       if (res.passed) {
         toast.success(`Assessment Passed! Score: ${res.score_percentage}% (${res.score}/${res.total_questions})`, 'Passed');
       } else {
